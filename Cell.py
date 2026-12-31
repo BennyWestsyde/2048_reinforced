@@ -1,3 +1,18 @@
+# Colors will move through the rainbow as the value increases
+COLORS = {
+	2: "\33[45m", # Purple
+	4: "\33[0;105m", # Light Purple
+	8: "\33[44m", # Blue
+	16: "\33[0;104m", # Light Blue
+	32: "\33[42m", # Green
+	64: "\33[0;102m", # Light Green
+	128: "\33[43m", # Yellow
+	256: "\33[0;103m", # Light Yellow
+	512: "\33[41m", # Red
+	1024: "\33[0;101m", # Light Red
+	2048: "\33[0;100m" # Gray
+}
+
 
 class Cell:
 	def __init__(self, value: int):
@@ -5,29 +20,8 @@ class Cell:
 		self.setColor()
 
 	def setColor(self):
-		# Colors will move through the rainbow as the value increases
-		color_dict = {
-		2: "\33[45m", # Purple
-		4: "\33[0;105m", # Light Purple
-		8: "\33[44m", # Blue
-		16: "\33[0;104m", # Light Blue
-		32: "\33[42m", # Green
-		64: "\33[0;102m", # Light Green
-		128: "\33[43m", # Yellow
-		256: "\33[0;103m", # Light Yellow
-		512: "\33[41m", # Red
-		1024: "\33[0;101m", # Light Red
-		2048: "\33[0;100m" # Gray
-		}
-		if self.value in color_dict:
-			self.color = color_dict[self.value]
-			return color_dict[self.value]
-		else:
-			self.color = "\33[0;100m"
-			return "\33[0;100m" # Gray
-
-
-
+		self.color = COLORS.get(self.value, "\33[0;100m")  # Gray
+		return self.color
 
 	def __hash__(self):
 		return hash(self.value)
