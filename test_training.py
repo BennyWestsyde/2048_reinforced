@@ -5,6 +5,7 @@ import pytest
 import torch
 
 import KEYS
+import training
 from Agents import DQNAgent
 from Cell import Cell
 from Game import Game
@@ -95,3 +96,11 @@ def test_agent_never_picks_illegal_moves(small_settings):
 	for explore in (True, False):
 		actions = agent.act(games.boards, games.legal, explore=explore)
 		assert games.legal[games.arange, actions].all()
+
+
+def test_mac_picks_the_faster_device(monkeypatch):
+	monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+	monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+	for speeds in ({"cpu": 1, "mps": 2}, {"cpu": 2, "mps": 1}):
+		monkeypatch.setattr(training, "measure_speed", lambda device, *_: (speeds[device], 0))
+		assert training.get_device("auto").type == max(speeds, key=speeds.get)

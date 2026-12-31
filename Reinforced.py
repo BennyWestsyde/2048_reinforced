@@ -12,8 +12,8 @@ from tqdm import tqdm
 import KEYS
 from Agents import DQNAgent
 from MultiMediaOutput import METRICS, save_plot, save_video
-from training import test, train
-from utils import get_device, init_filesystem
+from training import get_device, test, train
+from utils import init_filesystem
 from vec_game import VecGame
 
 

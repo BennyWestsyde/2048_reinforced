@@ -1,4 +1,4 @@
-"""All training settings. The device is chosen in utils.get_device()."""
+"""All training settings. The device is chosen in training.get_device()."""
 
 # Game
 action_size = 4  # left, right, up, down
@@ -20,10 +20,10 @@ learning_starts = 20_000  # Moves to collect before learning
 target_update_rate = 0.005
 epsilon_start = 1.0
 epsilon_end = 0.01
-epsilon_decay_moves = 1_000_000
+epsilon_decay_moves = 100_000
 
 # Phases: train, test, log, repeat
-num_phases = 200
+num_phases = 60
 steps_per_phase = 500  # Moves per game, so num_games times this in total
 num_tests = 256  # Test games per phase, played without exploration
 
