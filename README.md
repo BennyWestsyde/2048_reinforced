@@ -20,12 +20,12 @@ brew install ffmpeg   # Optional, only for videos of the plots
 | --- | --- |
 | `python Reinforced.py` | Trains a new agent. Ctrl-C saves and stops. |
 | `python Reinforced.py Models/<run>/final_model.pth` | Continues training from a checkpoint. |
-| `python ModelPlay.py Models/<run>/final_model.pth` | Shows a trained agent playing a game. |
+| `python ModelPlay.py Models/<run>/best_model.pth` | Shows a trained agent playing a game. |
 | `python Game.py` | Lets you play with the arrow keys. macOS asks for the Accessibility permission for your terminal. |
 | `python benchmark.py` | Measures training speed on your CPU and GPU. |
 | `python -m pytest` | Runs the tests. |
 
-Checkpoints go to `Models/<run>/`. Scores, plots and videos go to `Outputs/<run>/`.
+Checkpoints go to `Models/<run>/`. `best_model.pth` is the one with the highest average test score. Scores, plots and videos go to `Outputs/<run>/`.
 
 ## Files
 

@@ -21,10 +21,14 @@ class DuelingDQN(nn.Module):
         self.fc_advantage = nn.Linear(hidden_size, action_size)
 
     def forward(self, boards):
-        x = self.one_hot[boards.long()].permute(0, 3, 1, 2)
-        x = F.relu(self.conv1(x))
-        x = F.relu(self.conv2(x))
-        x = F.relu(self.fc(x.flatten(1)))
+        # contiguous() matters on Apple GPUs: without it, the convolutions run on a slow memory layout
+        x = self.one_hot[boards.long()].permute(0, 3, 1, 2).contiguous()
+        # The large layers use half precision on Apple GPUs. The Q-values stay in full precision.
+        with torch.autocast(x.device.type, dtype=torch.bfloat16, enabled=x.device.type == "mps"):
+            x = F.relu(self.conv1(x))
+            x = F.relu(self.conv2(x))
+            x = F.relu(self.fc(x.flatten(1)))
+        x = x.float()
         advantage = self.fc_advantage(x)
         return self.fc_value(x) + advantage - advantage.mean(dim=1, keepdim=True)
 

@@ -47,6 +47,8 @@ def main():
 	else:
 		run = time.strftime("%Y-%m-%d_%H-%M-%S")
 	init_filesystem(run)
+	with open(f"Outputs/{run}/average_scores.csv") as f:
+		best_score = max((float(row["average_scores"]) for row in csv.DictReader(f)), default=0)
 	keep_mac_awake()
 	print(f"Training on {device}. Checkpoints go to Models/{run}, results to Outputs/{run}. Ctrl-C saves and stops.")
 
@@ -74,6 +76,9 @@ def main():
 			          f"wins {results['win_rates']:.0%} | epsilon {agent.epsilon:.2f} | loss {loss:.4f} | "
 			          f"{speed:,.0f} moves/s")
 
+			if results["average_scores"] > best_score:
+				best_score = results["average_scores"]
+				save_checkpoint(agent, phase, f"Models/{run}/best_model.pth")
 			if phase % KEYS.save_model_interval == 0:
 				save_checkpoint(agent, phase, f"Models/{run}/model_phase_{phase}.pth")
 			if phase % KEYS.save_plot_interval == 0:
