@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import random
@@ -63,7 +64,7 @@ video_path = os.path.join(input_dir3, f"{input_base}_{len(file_paths)}.mp4")
 print(f"Creating video at: {video_path}")
 
 # Find the path to ffmpeg
-ffmpeg_path = "/opt/homebrew/bin/ffmpeg"
+ffmpeg_path = shutil.which("ffmpeg")
 if not ffmpeg_path:
 	print("ffmpeg not found. Please install ffmpeg.")
 	exit()

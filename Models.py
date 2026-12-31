@@ -2,36 +2,35 @@ import torch
 from torch import nn as nn
 from torch.nn import functional as F
 
+from KEYS import action_size, conv_channels, hidden_size
+
+NUM_TILES = 16  # Empty, 2, 4, ... 32768
+
 
 class DuelingDQN(nn.Module):
+    """Takes a (batch, 4, 4) board of tile exponents and returns one Q-value per move."""
+
     def __init__(self):
-        super(DuelingDQN, self).__init__()
-        # Assuming the input state is a 4x4 board. Adjust according to your actual input dimensions.
-        # Note: input should be (batch_size, channels, height, width). Here, channels = 1 for the game board.
-        self.conv1 = nn.Conv2d(1, 32, kernel_size=2, stride=1)  # 32 filters, kernel size 2x2
-        self.conv2 = nn.Conv2d(32, 64, kernel_size=2, stride=1)
-        self.conv3 = nn.Conv2d(64, 64, kernel_size=2, stride=1)
+        super().__init__()
+        # One channel per tile value, so 1024 and 2048 are as easy to tell apart as 2 and 4
+        self.register_buffer("one_hot", torch.eye(NUM_TILES), persistent=False)
+        self.conv1 = nn.Conv2d(NUM_TILES, conv_channels, kernel_size=2)  # 4x4 -> 3x3
+        self.conv2 = nn.Conv2d(conv_channels, conv_channels, kernel_size=2)  # 3x3 -> 2x2
+        self.fc = nn.Linear(conv_channels * 4, hidden_size)
+        self.fc_value = nn.Linear(hidden_size, 1)
+        self.fc_advantage = nn.Linear(hidden_size, action_size)
 
-        # Calculate the size of the output from the last conv layer to connect it to the first linear layer
-        def conv2d_size_out(size, kernel_size=2, stride=1):
-            return (size - (kernel_size - 1) - 1) // stride + 1
-
-        convw = conv2d_size_out(conv2d_size_out(4))  # Assuming a 4x4 input grid
-        convh = convw  # Square output
-        linear_input_size = convw * convh * 64  # Output size * number of output channels from the last conv layer
-
-        self.fc_value = nn.Linear(linear_input_size, 1)
-        self.fc_advantage = nn.Linear(linear_input_size, 4)
-
-    def forward(self, x):
+    def forward(self, boards):
+        x = self.one_hot[boards.long()].permute(0, 3, 1, 2)
         x = F.relu(self.conv1(x))
         x = F.relu(self.conv2(x))
-
-        # Flatten the output for the fully connected layers
-        x = x.view(x.size(0), -1)
-
-        value = self.fc_value(x)
+        x = F.relu(self.fc(x.flatten(1)))
         advantage = self.fc_advantage(x)
-        advantage_mean = torch.mean(advantage, dim=1, keepdim=True)
-        q_values = value + advantage - advantage_mean
-        return q_values
+        return self.fc_value(x) + advantage - advantage.mean(dim=1, keepdim=True)
+
+
+def load_model(path, device):
+    """Loads a model from a checkpoint saved by Reinforced.py."""
+    model = DuelingDQN().to(device)
+    model.load_state_dict(torch.load(path, map_location=device, weights_only=True)["model"])
+    return model.eval()

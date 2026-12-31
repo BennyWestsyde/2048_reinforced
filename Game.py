@@ -1,14 +1,10 @@
-import math
 import os
-import sys
+import random
 import time
 from os import system
 
-import torch
-
 from Cell import Cell, EmptyCell
-import random
-from pynput import keyboard
+from KEYS import four_tile_probability
 
 debug = True
 
@@ -26,61 +22,42 @@ class Game:
 		self.max_value = 0
 		self.total_value = 0
 		self.total_empty_cells = 14
-		if seed is not None:
-			self.seed = random.seed(seed)
-		else:
-			self.seed = random.seed()
+		self.random = random.Random(seed)
 		self.newCell()
 		self.newCell()
 		self.last_move = None
 		return self.getState()
 
-	def reward(self, prev_state, action, new_state):
-		reward = 0
-		if self.checkWin():
-			reward += 50
-		if self.game_over():
-			reward += -5
-		if prev_state['board'] == new_state['board']:
-			reward += -.5
-		#if new_state['score'] > prev_state['score'] != 0:
-		#	reward += math.log2(new_state['score']-prev_state['score'])
-		if new_state['total_empty_cells'] < prev_state['total_empty_cells'] and new_state['total_empty_cells'] != 0:
-			reward += prev_state['total_empty_cells'] - new_state['total_empty_cells']
-		if new_state['max_value'] > prev_state['max_value']:
-			reward += new_state['max_value']
-		return reward
-
 	def randomMove(self, count=1):
 		moves = []
 		for _ in range(count):
-			random.seed()
-			move = random.randint(0, 3)
+			move = self.random.randint(0, 3)
 			moves.append(move)
 			self.step(move)
 		return moves
 
 	def step(self, action):
+		"""Plays a move. The reward is the number of points it scored."""
 		action_mapping = {0: "left", 1: "right", 2: "up", 3: "down"}
-		prev_state = self.getState()
+		prev_score = self.score
 		getattr(self, action_mapping[action])()
 		self.last_move = action_mapping[action]
-		self.updateKeys()
-		reward = self.reward(prev_state, action, self.getState())
-		return self.getState(), reward, self.game_over()
+		return self.getState(), self.score - prev_score, self.game_over()
+
+	def legalMoves(self):
+		"""Says for left, right, up and down whether the move would change the board."""
+		score = self.score  # shift() adds points and changes the cells it is given, so work on copies
+		legal = [[self.shift(line, reverse) for line in lines()] != lines()
+		         for lines in (self.rows, self.cols) for reverse in (True, False)]
+		self.score = score
+		return legal
 
 	def getRandomState(self):
-		random.seed()
 		self.reset()
-		self.randomMove(random.randint(0, 100))
+		self.randomMove(self.random.randint(0, 100))
 		return self.getState()
 
 	def getState(self):
-		flat_board = []
-		for row_num, row in enumerate(self.board):
-			for col_num, cell in enumerate(row):
-				flat_board.append(cell.value)
-
 		output = {
 			"board": [[cell.value for cell in row] for row in self.board],
 			"score": self.score,
@@ -158,11 +135,10 @@ class Game:
 			return False
 
 	def newCell(self):
-		random.seed(self.seed)
 		empty_cells = [(i, j) for i in range(4) for j in range(4) if self.board[i][j].value == 0]
 		if not empty_cells: raise Exception("No more empty cells!")
-		row, col = random.choice(empty_cells)
-		self.board[row][col] = Cell(2)
+		row, col = self.random.choice(empty_cells)
+		self.board[row][col] = Cell(4 if self.random.random() < four_tile_probability else 2)
 		self.updateKeys()
 
 	def shift(self, array: list[type(Cell)], reverse=False):
@@ -199,7 +175,6 @@ class Game:
 
 		if reverse:
 			array = array[::-1].copy()
-		self.updateKeys()
 		return array
 
 	def merge(self, source: Cell, destination: Cell):
@@ -329,6 +304,8 @@ class Game:
 		return '\n'.join([' '.join([str(cell.value).center(6) for cell in row]) for row in self.board])
 
 	def mainloop(self):
+		from pynput import keyboard  # Only playing by hand needs this
+
 		self.render()
 		while True:
 			with keyboard.Events() as events:
